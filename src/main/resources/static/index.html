@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Market Charts</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Load LightweightCharts library -->
+    <script>
+        (function() {
+            var script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js';
+            script.onload = function() {
+                console.log('LightweightCharts loaded successfully');
+            };
+            script.onerror = function() {
+                var script2 = document.createElement('script');
+                script2.src = 'https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js';
+                document.head.appendChild(script2);
+            };
+            document.head.appendChild(script);
+        })();
+    </script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Navigation Bar -->
+        <nav class="top-nav">
+            <div class="nav-brand">
+                <span class="brand-icon">📊</span>
+                <span class="brand-text">StockCharts</span>
+            </div>
+            <div class="nav-search">
+                <div class="search-wrapper">
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="M21 21l-4.35-4.35"></path>
+                    </svg>
+                    <input type="text" id="symbolInput" placeholder="Search symbol (e.g., RELIANCE, TCS, INFY)" 
+                           maxlength="20" autocomplete="off">
+                    <button id="searchBtn" class="search-btn">
+                        <span id="btnText">Go</span>
+                        <span id="loadingSpinner" class="spinner" style="display: none;"></span>
+                    </button>
+                </div>
+            </div>
+            <div class="nav-actions">
+                <select id="rangeSelect" class="range-dropdown">
+                    <option value="15m">15M</option>
+                    <option value="1h">1H</option>
+                    <option value="1d">1D</option>
+                    <option value="5d">5D</option>
+                    <option value="1mo" selected>1M</option>
+                    <option value="3mo">3M</option>
+                    <option value="6mo">6M</option>
+                    <option value="1y">1Y</option>
+                    <option value="5y">5Y</option>
+                    <option value="max">MAX</option>
+                </select>
+            </div>
+        </nav>
+
+        <!-- Error Message -->
+        <div class="error-message" id="errorMessage" style="display: none;"></div>
+
+        <!-- Stock Info Bar (shown after search) -->
+        <div class="stock-info-bar" id="stockInfoBar" style="display: none;">
+            <div class="stock-identity">
+                <span class="stock-symbol" id="stockSymbol">-</span>
+                <span class="stock-exchange">NSE</span>
+            </div>
+            <div class="stock-price-info">
+                <span class="current-price" id="currentPrice">-</span>
+                <span class="price-change" id="priceChange">-</span>
+                <span class="price-change-percent" id="priceChangePercent">-</span>
+            </div>
+            <div class="ohlc-inline">
+                <div class="ohlc-item">
+                    <span class="ohlc-label">O</span>
+                    <span class="ohlc-value" id="openValue">-</span>
+                </div>
+                <div class="ohlc-item">
+                    <span class="ohlc-label">H</span>
+                    <span class="ohlc-value high" id="highValue">-</span>
+                </div>
+                <div class="ohlc-item">
+                    <span class="ohlc-label">L</span>
+                    <span class="ohlc-value low" id="lowValue">-</span>
+                </div>
+                <div class="ohlc-item">
+                    <span class="ohlc-label">C</span>
+                    <span class="ohlc-value" id="closeValue">-</span>
+                </div>
+            </div>
+            <div class="stock-meta">
+                <div class="meta-item">
+                    <span class="meta-label">Vol</span>
+                    <span class="meta-value" id="volumeValue">-</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Prev</span>
+                    <span class="meta-value" id="prevCloseValue">-</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart Controls Bar -->
+        <div class="chart-controls-bar" id="chartControlsBar" style="display: none;">
+            <div class="controls-left">
+                <div class="interval-buttons">
+                    <button class="interval-btn" data-interval="15m" onclick="changeInterval('15m')">15M</button>
+                    <button class="interval-btn" data-interval="1h" onclick="changeInterval('1h')">1H</button>
+                    <button class="interval-btn" data-interval="1d" onclick="changeInterval('1d')">1D</button>
+                    <button class="interval-btn" data-interval="5d" onclick="changeInterval('5d')">5D</button>
+                    <button class="interval-btn active" data-interval="1mo" onclick="changeInterval('1mo')">1M</button>
+                    <button class="interval-btn" data-interval="3mo" onclick="changeInterval('3mo')">3M</button>
+                    <button class="interval-btn" data-interval="6mo" onclick="changeInterval('6mo')">6M</button>
+                    <button class="interval-btn" data-interval="1y" onclick="changeInterval('1y')">1Y</button>
+                    <button class="interval-btn" data-interval="max" onclick="changeInterval('max')">MAX</button>
+                </div>
+                <div class="chart-type-toggle">
+                    <button id="candlestickBtn" class="type-btn active" onclick="setChartType('candlestick')" title="Candlestick">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                            <rect x="10" y="2" width="4" height="20" rx="1"/>
+                            <rect x="4" y="8" width="4" height="10" rx="1"/>
+                            <rect x="16" y="6" width="4" height="14" rx="1"/>
+                        </svg>
+                    </button>
+                    <button id="lineBtn" class="type-btn" onclick="setChartType('line')" title="Line">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="4,18 9,12 14,15 20,6"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="controls-right">
+                <!-- Pattern Scanner -->
+                <div class="pattern-tools">
+                    <select id="patternSelect" class="tool-dropdown pattern-dropdown" onchange="handlePatternChange(this.value)">
+                        <option value="">🔍 Patterns</option>
+                        <optgroup label="Single Candle">
+                            <option value="doji">⭐ Doji</option>
+                            <option value="hammer">🔨 Hammer</option>
+                            <option value="invertedHammer">🔺 Inverted Hammer</option>
+                            <option value="shootingStar">⭐ Shooting Star</option>
+                            <option value="spinningTop">🔄 Spinning Top</option>
+                            <option value="marubozu">📊 Marubozu</option>
+                        </optgroup>
+                        <optgroup label="Multi-Candle">
+                            <option value="bullishEngulfing">📈 Bullish Engulfing</option>
+                            <option value="bearishEngulfing">📉 Bearish Engulfing</option>
+                            <option value="morningStar">🌅 Morning Star</option>
+                            <option value="eveningStar">🌙 Evening Star</option>
+                        </optgroup>
+                        <optgroup label="Scan All">
+                            <option value="all">🎯 All Patterns</option>
+                        </optgroup>
+                    </select>
+                    <span id="patternStatus" class="pattern-status" style="display: none;"></span>
+                </div>
+                
+                <!-- Drawing Tools -->
+                <div class="drawing-tools">
+                    <select id="drawingToolSelect" class="tool-dropdown" onchange="handleDrawingToolChange(this.value)">
+                        <option value="">✏️ Draw</option>
+                        <option value="trendline">📈 Trend Line</option>
+                        <option value="horizontal">➖ Support/Resistance</option>
+                        <option value="auto">🎯 Auto Support/Resistance/Trendlines</option>
+                    </select>
+                    <button id="clearLinesBtn" class="tool-btn danger" onclick="clearAllLines()" title="Clear Lines">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Welcome State (before search) -->
+            <div class="welcome-state" id="welcomeState">
+                <div class="welcome-content">
+                    <div class="welcome-icon">📈</div>
+                    <h2>Search for a Stock</h2>
+                    <p>Enter a stock symbol above to view charts and data</p>
+                    <div class="popular-stocks">
+                        <span class="popular-label">Popular:</span>
+                        <button class="stock-chip" onclick="quickSearch('RELIANCE')">RELIANCE</button>
+                        <button class="stock-chip" onclick="quickSearch('TCS')">TCS</button>
+                        <button class="stock-chip" onclick="quickSearch('INFY')">INFY</button>
+                        <button class="stock-chip" onclick="quickSearch('HDFCBANK')">HDFCBANK</button>
+                        <button class="stock-chip" onclick="quickSearch('ICICIBANK')">ICICIBANK</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Section (hidden by default) -->
+            <div class="results-section" id="resultsSection" style="display: none;">
+                <div class="chart-wrapper">
+                    <div id="tradingChart" class="trading-chart"></div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <span>Data: Yahoo Finance</span>
+            <span class="separator">•</span>
+            <span>Charts: TradingView Lightweight Charts</span>
+        </footer>
+    </div>
+
+    <script src="script.js?v=8.5"></script>
+</body>
+</html>

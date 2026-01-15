@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  ohcl-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ohcl-app:latest
+    container_name: ohcl-app
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=production
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+    networks:
+      - ohcl-network
+
+networks:
+  ohcl-network:
+    driver: bridge
+
